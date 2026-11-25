@@ -1,0 +1,15 @@
+# This folder is also where lectures get transcribed (WAVs, notes, PDFs, generated/, out/),
+# so only the backend's own files are tracked. The GUI in gui/ is a repository of its own.
+/*
+!/.gitignore
+!/README.md
+!/install.sh
+!/eLecTra.sh
+!/slide_indexer.sh
+!/slide_matcher.py
+!/latex_validator.py
+!/llm_config.py
+!/player_template.html
+!/test_iteration.py
+__pycache__/
+.DS_Store

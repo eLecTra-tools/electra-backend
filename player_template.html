@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lecture Video Player</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            width: 100%;
+            max-width: 1100px;
+            background: #1e293b;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
+        }
+        .header {
+            padding: 16px 24px;
+            background: #0f172a;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #38bdf8;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .badge {
+            background: #0284c7;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+        .video-wrapper {
+            position: relative;
+            background: #000;
+            width: 100%;
+        }
+        video {
+            width: 100%;
+            max-height: 75vh;
+            display: block;
+        }
+        .controls {
+            padding: 14px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            background: #1e293b;
+        }
+        .speed-buttons {
+            display: flex;
+            gap: 6px;
+        }
+        .btn {
+            background: #334155;
+            color: #e2e8f0;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: background 0.15s;
+        }
+        .btn:hover { background: #475569; }
+        .btn.active { background: #38bdf8; color: #0f172a; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div id="videoTitle" class="title">Lecture Video</div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <div id="timeBadge" class="badge">Timestamp: 00:00</div>
+                <a id="rawVideoLink" class="btn" href="#" style="text-decoration: none;" target="_blank">Direct File &nearr;</a>
+            </div>
+        </div>
+        <div class="video-wrapper">
+            <video id="player" controls autoplay playsinline></video>
+        </div>
+        <div class="controls">
+            <div style="font-size: 0.85rem; color: #94a3b8;">
+                Playback Speed:
+                <span class="speed-buttons" style="display: inline-flex; margin-left: 8px;">
+                    <button class="btn" onclick="setSpeed(1.0, this)">1x</button>
+                    <button class="btn" onclick="setSpeed(1.25, this)">1.25x</button>
+                    <button class="btn" onclick="setSpeed(1.5, this)">1.5x</button>
+                    <button class="btn" onclick="setSpeed(2.0, this)">2x</button>
+                </span>
+            </div>
+            <div style="font-size: 0.8rem; color: #64748b;">
+                Tip: Press Space to play/pause &bull; &larr; / &rarr; to seek 5s
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function parseTimestamp(val) {
+            if (!val) return 0;
+            val = val.trim();
+            if (!isNaN(val)) return parseFloat(val);
+            const parts = val.split(':').map(Number);
+            if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+            if (parts.length === 2) return parts[0] * 60 + parts[1];
+            return 0;
+        }
+
+        function formatTime(seconds) {
+            const h = Math.floor(seconds / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
+            const s = Math.floor(seconds % 60);
+            if (h > 0) {
+                return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            }
+            return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+
+        const video = document.getElementById('player');
+        const videoTitle = document.getElementById('videoTitle');
+        const timeBadge = document.getElementById('timeBadge');
+
+        // Extract parameters from search query (?v=...&t=...) or hash (#v=...&t=...)
+        const urlParams = new URLSearchParams(window.location.search);
+        let hash = window.location.hash.substring(1);
+        let hashParams = new URLSearchParams(hash.includes('=') ? hash : '');
+
+        let videoSrc = urlParams.get('v') || hashParams.get('v') || urlParams.get('src') || '';
+        let targetTime = urlParams.get('t') || hashParams.get('t') || (hash.startsWith('t=') ? hash.substring(2) : '');
+
+        if (!targetTime && hash && !isNaN(hash)) {
+            targetTime = hash;
+        }
+
+        const seekSeconds = parseTimestamp(targetTime);
+
+        if (videoSrc) {
+            video.src = videoSrc;
+            const filename = decodeURIComponent(videoSrc.split('/').pop().split('?')[0]);
+            videoTitle.textContent = filename || "Lecture Video";
+            const rawLink = document.getElementById('rawVideoLink');
+            if (rawLink) rawLink.href = videoSrc;
+        }
+
+        if (seekSeconds > 0) {
+            timeBadge.textContent = "Jumped to: " + formatTime(seekSeconds);
+        } else {
+            timeBadge.textContent = "Starting at beginning";
+        }
+
+        let seekDone = false;
+        function doSeek() {
+            if (!seekDone && seekSeconds > 0 && video.duration) {
+                video.currentTime = seekSeconds;
+                seekDone = true;
+                video.play().catch(() => {});
+            }
+        }
+
+        if (video.readyState >= 1) {
+            doSeek();
+        }
+
+        video.addEventListener('loadedmetadata', doSeek);
+        video.addEventListener('canplay', doSeek);
+        video.addEventListener('timeupdate', () => {
+            if (seekDone || seekSeconds === 0) {
+                timeBadge.textContent = "Current: " + formatTime(video.currentTime);
+            }
+        });
+
+        function setSpeed(speed, btn) {
+            video.playbackRate = speed;
+            document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+        }
+
+        // Keyboard shortcuts
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                video.paused ? video.play() : video.pause();
+            } else if (e.code === 'ArrowRight') {
+                video.currentTime = Math.min(video.duration || Infinity, video.currentTime + 5);
+            } else if (e.code === 'ArrowLeft') {
+                video.currentTime = Math.max(0, video.currentTime - 5);
+            }
+        });
+    </script>
+</body>
+</html>
