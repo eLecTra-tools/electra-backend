@@ -39,6 +39,11 @@ INDEXER_BIN="${SCRIPT_DIR}/slide_indexer.sh"
 MATCHER_BIN="${SCRIPT_DIR}/slide_matcher.py"
 VALIDATOR_BIN="${SCRIPT_DIR}/latex_validator.py"
 LLM_BIN="${SCRIPT_DIR}/llm_config.py"
+source "${SCRIPT_DIR}/environment.sh"
+
+case "${1:-}" in
+    --setup|--check) exec "${SCRIPT_DIR}/setup.sh" "$@" ;;
+esac
 
 usage() {
     cat <<'EOF'
@@ -105,6 +110,9 @@ Examples:
 
   # Change the LLM command-line tool
   electra --configure
+
+  # Download what is missing (LaTeX, the speech model) into ~/Library/eLecTra
+  electra --setup
 EOF
     exit "${1:-0}"
 }
@@ -284,7 +292,11 @@ fi
 
 # Ensure required tools are in PATH
 for tool in ffmpeg whisper-cli ${LLM_TOOL:-} pdflatex; do
-    command -v "$tool" >/dev/null 2>&1 || { echo "Error: '$tool' not found in PATH" >&2; exit 1; }
+    command -v "$tool" >/dev/null 2>&1 || {
+        echo "Error: '$tool' not found in PATH" >&2
+        [[ "$tool" != pdflatex ]] || echo "Run 'electra --setup' to download LaTeX." >&2
+        exit 1
+    }
 done
 
 # Ensure destination and generated directories exist
@@ -345,33 +357,11 @@ if [[ -n "$SLIDES_DIR" ]]; then
 fi
 
 # Locate Whisper GGML model
-MODEL_PATH=""
-if [[ -n "${WHISPER_CPP_FOLDER:-}" && -f "${WHISPER_CPP_FOLDER%/}/models/ggml-base.en.bin" ]]; then
-    MODEL_PATH="${WHISPER_CPP_FOLDER%/}/models/ggml-base.en.bin"
-else
-    for candidate in \
-        "${HOME}/programming/whisper.cpp/models/ggml-base.en.bin" \
-        "${SCRIPT_DIR}/models/ggml-base.en.bin" \
-        "models/ggml-base.en.bin" \
-        "/usr/local/share/whisper/models/ggml-base.en.bin" \
-        "${HOME}/.cache/whisper/models/ggml-base.en.bin"; do
-        if [[ -f "$candidate" ]]; then
-            MODEL_PATH="$candidate"
-            break
-        fi
-    done
-fi
-
-if [[ -z "$MODEL_PATH" || ! -f "$MODEL_PATH" ]]; then
+MODEL_PATH="$(electra_find_model)" || {
     echo "Error: Whisper model 'ggml-base.en.bin' not found." >&2
-    echo "Checked locations:" >&2
-    echo "  - \${WHISPER_CPP_FOLDER}/models/ggml-base.en.bin" >&2
-    echo "  - ${HOME}/programming/whisper.cpp/models/ggml-base.en.bin" >&2
-    echo "  - ${SCRIPT_DIR}/models/ggml-base.en.bin" >&2
-    echo "  - ./models/ggml-base.en.bin" >&2
-    echo "Please set WHISPER_CPP_FOLDER=/path/to/whisper.cpp or download the model." >&2
+    echo "Run 'electra --setup' to download it, or set WHISPER_CPP_FOLDER=/path/to/whisper.cpp." >&2
     exit 1
-fi
+}
 
 # Tracking arrays for background jobs
 bg_pids=()

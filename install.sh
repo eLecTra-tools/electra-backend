@@ -1,5 +1,5 @@
 #!/bin/bash
-# Set up the electra command: link it into ~/.local/bin (where the eLecTra GUI finds it), check the
+# From source (the released app needs none of this). Set up the electra command: link it into ~/.local/bin (where the eLecTra GUI finds it), check the
 # tools it needs, and optionally download the Whisper model.
 #
 #   ./install.sh            link and check

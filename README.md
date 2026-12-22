@@ -9,18 +9,22 @@ The desktop app (library, PDF viewer, video player, courses) is a separate repos
 
 ## Setup
 
+**To use it**, install the eLecTra app from its repository's Releases page: it has all of this inside.
+
+**From source** (macOS), with the app's repository in `gui/`:
+
 ```sh
-git clone electra-backend.bundle eLecTra        # or the repository's URL
-git clone electra-gui.bundle eLecTra/gui        # the app, optional
-cd eLecTra
-./install.sh --model    # links electra into ~/.local/bin, checks the tools, downloads the Whisper model
-electra --configure     # choose the notes writer (the GUI's Settings does the same)
+git clone <this repository> eLecTra && cd eLecTra
+git clone <the app's repository> gui               # optional
+brew install ffmpeg whisper.cpp ghostscript python
+./install.sh           # links electra into ~/.local/bin, checks the tools
+electra --setup        # downloads LaTeX and the speech model, if missing, into ~/Library/eLecTra
+electra --configure    # choose the notes writer (the app's Settings does the same)
 ```
 
-Tools (macOS): `brew install ffmpeg whisper-cpp ghostscript python`, and a TeX distribution with
-`pdflatex` (MacTeX or BasicTeX). The Whisper model `ggml-base.en.bin` is looked up in
-`$WHISPER_CPP_FOLDER/models`, `~/programming/whisper.cpp/models`, `./models`,
-`/usr/local/share/whisper/models` and `~/.cache/whisper/models` (where `install.sh --model` puts it).
+A LaTeX already installed (MacTeX, BasicTeX) is used as it is. The Whisper model `ggml-base.en.bin` is
+looked up in `$WHISPER_CPP_FOLDER/models`, `~/Library/eLecTra/models`, `~/programming/whisper.cpp/models`,
+`./models`, `/usr/local/share/whisper/models` and `~/.cache/whisper/models`.
 
 The app: `cd gui && brew install raylib mupdf && make && make install`, then `electra-gui`.
 
@@ -39,6 +43,8 @@ and `_timed.txt`), the prompt and the LaTeX source go to `generated/<name>/`.
 | File | Role |
 |------|------|
 | `eLecTra.sh` | the `electra` command: the pipeline, run per video, pipelined across videos |
+| `environment.sh` | where the tools are: inside the app, in `~/Library/eLecTra`, or on the `PATH` |
+| `setup.sh` | `electra --setup` / `--check`: downloads LaTeX (TinyTeX) and the speech model |
 | `slide_indexer.sh` | extracts the slides' text into an index (Ghostscript) |
 | `slide_matcher.py` | picks the slides each lecture talks about |
 | `llm_config.py` | the notes writer: chosen once, saved in `~/.config/eLecTra/config` |
@@ -48,6 +54,7 @@ and `_timed.txt`), the prompt and the LaTeX source go to `generated/<name>/`.
 
 The app and `electra` share `~/.config/eLecTra/config` (notes writer, how course recordings and
 documents are read), so either one can set it. The app runs `electra` through a login shell, so it
-must be in the `PATH` of your shell profile; its Settings can point to another command instead.
+must be in the `PATH` of your shell profile; its form can name another command instead. (The released
+app has its own copy of this repository inside.)
 
-This folder is also a fine place to transcribe in, so `.gitignore` tracks only the files above.
+`.gitignore` tracks only the files above, so transcribing in this folder does not touch the repository.

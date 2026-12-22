@@ -5,7 +5,7 @@
 
 """:"
 PYTHON_BIN=""
-for p in /usr/bin/python3 /opt/homebrew/bin/python3 python3; do
+for p in ${ELECTRA_PYTHON:+"$ELECTRA_PYTHON"} /usr/bin/python3 /opt/homebrew/bin/python3 python3; do
     if command -v "$p" >/dev/null 2>&1; then
         PYTHON_BIN="$p"
         break

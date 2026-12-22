@@ -5,6 +5,8 @@
 !/README.md
 !/install.sh
 !/eLecTra.sh
+!/environment.sh
+!/setup.sh
 !/slide_indexer.sh
 !/slide_matcher.py
 !/latex_validator.py
